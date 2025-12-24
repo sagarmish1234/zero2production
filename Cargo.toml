@@ -12,6 +12,7 @@ name = "zero2prod"
 
 [dependencies]
 actix-web = "4.12.1"
+serde = "1.0.228"
 tokio = "1.48.0"
 
 [dev-dependencies]

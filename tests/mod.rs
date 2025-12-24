@@ -21,7 +21,7 @@ async fn subscribe_returns_200_for_valid_form_data() {
     let client = Client::new();
     let body = "name=dummy%20name&email=dummy_email%40gmail.com";
     let response = client
-        .post(format!("{}/subsciptions", addr))
+        .post(format!("{}/subscriptions", addr))
         .header("Content-Type", "application/x-www-form-urlencoded")
         .body(body)
         .send()
@@ -35,14 +35,14 @@ async fn subscribe_returns_400_for_invalid_form_data() {
     let addr = spawn_app();
     let client = Client::new();
     let test_cases = vec![
-        ("name=le%20guin", "missing the email"),
-        ("email=ursula_le_guin%40gmail.com", "missing the name"),
+        ("dummy%20name", "missing the email"),
+        ("dummy_email%40gmail.com", "missing the name"),
         ("", "missing both name and email"),
     ];
     for (invalid_body, error_message) in test_cases {
         // Act
         let response = client
-            .post(format!("{}/subscriptions", &addr))
+            .post(format!("{}/subscriptions", addr))
             .header("Content-Type", "application/x-www-form-urlencoded")
             .body(invalid_body)
             .send()
