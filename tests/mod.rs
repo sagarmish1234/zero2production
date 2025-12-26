@@ -1,7 +1,19 @@
+use once_cell::sync::Lazy;
 use reqwest::Client;
 use sqlx::{PgPool, Pool, Postgres};
 use std::net::TcpListener;
 use testcontainers::{ContainerAsync, runners::AsyncRunner};
+use zero2prod::telemetry::init_telemtry;
+
+static TRACING: Lazy<()> = Lazy::new(|| {
+    let default_filter_level = "info".to_string();
+    let subscriber_name = "test".to_string();
+    if std::env::var("TEST_LOG").is_ok() {
+        init_telemtry(subscriber_name, default_filter_level, std::io::stdout);
+    } else {
+        init_telemtry(subscriber_name, default_filter_level, std::io::sink);
+    };
+});
 
 pub struct TestApp {
     pub address: String,
@@ -78,6 +90,7 @@ fn spawn_app(
     pool: Pool<Postgres>,
     container: ContainerAsync<testcontainers_modules::postgres::Postgres>,
 ) -> TestApp {
+    Lazy::force(&TRACING);
     let listener = TcpListener::bind("127.0.0.1:0").expect("Failed to bind random port");
     // We retrieve the port assigned to us by the OS
     let port = listener.local_addr().unwrap().port();

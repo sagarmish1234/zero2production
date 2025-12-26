@@ -1,0 +1,21 @@
+meta {
+  name: Subscribe
+  type: http
+  seq: 3
+}
+
+post {
+  url: http://localhost:8000/subscriptions
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  name: John Doe
+  email: johndoe5@gmail.com
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
