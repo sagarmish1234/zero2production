@@ -1,8 +1,8 @@
 application:
   port: 8000
 database:
-  host: "localhost" 
+  host: db.wpleyusrywsbbrqxtzlb.supabase.co 
   port: 5432
-  username: "postgres"
-  password: "password"
-  database_name: "newsletter"
+  username: postgres
+  password: vZEdpxahvQcmUg8i
+  database_name: "postgres"
