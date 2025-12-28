@@ -3,7 +3,7 @@ use reqwest::Client;
 use sqlx::{PgPool, Pool, Postgres};
 use std::net::TcpListener;
 use testcontainers::{ContainerAsync, runners::AsyncRunner};
-use zero2prod::telemetry::init_telemtry;
+use zero2prod::{domain::ApiResponse, telemetry::init_telemtry};
 
 static TRACING: Lazy<()> = Lazy::new(|| {
     let default_filter_level = "info".to_string();
@@ -100,9 +100,35 @@ async fn subscribe_returns_400_for_empty_name() {
         .await
         .expect("Failed to execute request.");
     // Assert
-    assert_eq!(400, response.status().as_u16(),);
+    assert_eq!(400, response.status().as_u16());
+
+    let api_response: ApiResponse =
+        serde_json::from_str(&response.text().await.expect("Cannot fetch response body"))
+            .expect("Cannot convert response body to hashmap");
+    assert_eq!(api_response.message, "Name should not be empty")
 }
 
+#[actix_web::test]
+async fn subscribe_returns_400_for_invalid_email() {
+    let (pool, container) = setup_test_db().await;
+    let app = spawn_app(pool, container);
+    let client = Client::new();
+    let body = "name=John%20Doe&email=dummy_emailgmail.com";
+    let response = client
+        .post(format!("{}/subscriptions", &app.address))
+        .header("Content-Type", "application/x-www-form-urlencoded")
+        .body(body)
+        .send()
+        .await
+        .expect("Failed to execute request.");
+    // Assert
+
+    assert_eq!(400, response.status().as_u16(),);
+    let api_response: ApiResponse =
+        serde_json::from_str(&response.text().await.expect("Cannot fetch response body"))
+            .expect("Cannot convert response body to hashmap");
+    assert_eq!(api_response.message, "Invalid email format")
+}
 fn spawn_app(
     pool: Pool<Postgres>,
     container: ContainerAsync<testcontainers_modules::postgres::Postgres>,
