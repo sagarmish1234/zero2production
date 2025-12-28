@@ -30,7 +30,7 @@ async fn health_check_works() {
         .send()
         .await
         .expect("Failed to send request");
-    assert!(response.status().is_success());
+    claim::assert_matches!(response.status().is_success(), true);
     assert_eq!(Some(0), response.content_length());
 }
 
@@ -128,6 +128,33 @@ async fn subscribe_returns_400_for_invalid_email() {
         serde_json::from_str(&response.text().await.expect("Cannot fetch response body"))
             .expect("Cannot convert response body to hashmap");
     assert_eq!(api_response.message, "Invalid email format")
+}
+
+#[actix_web::test]
+async fn subscribe_returns_500_for_duplicate_email() {
+    let (pool, container) = setup_test_db().await;
+    let app = spawn_app(pool, container);
+    let client = Client::new();
+    let body1 = "name=John%20Doe&email=dummy_email%40gmail.com";
+    let body2 = "name=John%20Doe&email=dummy_email%40gmail.com";
+    let response1 = client
+        .post(format!("{}/subscriptions", &app.address))
+        .header("Content-Type", "application/x-www-form-urlencoded")
+        .body(body1)
+        .send()
+        .await
+        .expect("Failed to execute request.");
+    // Assert
+
+    let response2 = client
+        .post(format!("{}/subscriptions", &app.address))
+        .header("Content-Type", "application/x-www-form-urlencoded")
+        .body(body2)
+        .send()
+        .await
+        .expect("Failed to execute request.");
+    assert_eq!(200, response1.status().as_u16());
+    assert_ne!(200, response2.status().as_u16());
 }
 fn spawn_app(
     pool: Pool<Postgres>,
