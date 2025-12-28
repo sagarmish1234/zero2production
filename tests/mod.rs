@@ -86,6 +86,23 @@ async fn subscribe_returns_400_for_invalid_form_data() {
     }
 }
 
+#[actix_web::test]
+async fn subscribe_returns_400_for_empty_name() {
+    let (pool, container) = setup_test_db().await;
+    let app = spawn_app(pool, container);
+    let client = Client::new();
+    let body = "name=&email=dummy_email%40gmail.com";
+    let response = client
+        .post(format!("{}/subscriptions", &app.address))
+        .header("Content-Type", "application/x-www-form-urlencoded")
+        .body(body)
+        .send()
+        .await
+        .expect("Failed to execute request.");
+    // Assert
+    assert_eq!(400, response.status().as_u16(),);
+}
+
 fn spawn_app(
     pool: Pool<Postgres>,
     container: ContainerAsync<testcontainers_modules::postgres::Postgres>,

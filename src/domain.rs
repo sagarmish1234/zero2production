@@ -12,18 +12,22 @@ static EMAIL_REGEX: Lazy<Regex> = Lazy::new(|| {
 #[derive(Serialize)]
 pub struct ApiResponse {
     pub message: String,
+    pub status: u16,
 }
 
 impl ApiResponse {
-    pub fn new(message: String) -> Self {
-        Self { message }
+    pub fn new(message: String, status: u16) -> Self {
+        Self { message, status }
     }
 }
 
 impl From<ApiResponse> for HttpResponse {
     fn from(val: ApiResponse) -> Self {
         match serde_json::to_string(&val) {
-            Ok(json) => HttpResponse::Ok().body(json),
+            Ok(json) => {
+                HttpResponse::build(StatusCode::from_u16(val.status).expect("Invalid status code"))
+                    .body(json)
+            }
             Err(_) => HttpResponse::InternalServerError().body("Internal Server Error"),
         }
     }
@@ -38,7 +42,7 @@ pub enum ValidationError {
 }
 impl error::ResponseError for ValidationError {
     fn error_response(&self) -> HttpResponse {
-        ApiResponse::new(self.to_string()).into()
+        ApiResponse::new(self.to_string(), StatusCode::BAD_REQUEST.into()).into()
     }
     fn status_code(&self) -> StatusCode {
         StatusCode::BAD_REQUEST
